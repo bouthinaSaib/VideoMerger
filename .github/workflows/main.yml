@@ -5,7 +5,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q VideoMergerProject.zip
+      - name: Find project
+        run: |
+          ls -la
+          for z in *.zip; do [ -f "$z" ] && unzip -o -q "$z"; done
+          P=$(find . -name settings.gradle -not -path "*/build/*" | head -1)
+          if [ -z "$P" ]; then echo "PROJECT NOT FOUND - upload VideoMergerProject.zip"; exit 1; fi
+          echo "PROJ=$(dirname "$P")" >> $GITHUB_ENV
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -14,9 +20,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle assembleRelease
-        working-directory: VideoMergerProject
+      - name: Build APK
+        run: cd "$PROJ" && gradle assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: VideoMerger-apk
-          path: VideoMergerProject/app/build/outputs/apk/release/*.apk
+          path: '**/app/build/outputs/apk/release/*.apk'
